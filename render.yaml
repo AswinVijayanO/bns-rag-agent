@@ -15,6 +15,10 @@ services:
         value: gemini-2.5-flash
       - key: LLM_API_KEY
         sync: false
+      - key: EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: BNS_PDF_PATH
+        value: ./bns_2023.pdf
       - key: BNS_DB_DIR
         value: ./bns_chroma_db
       - key: CORS_ORIGINS

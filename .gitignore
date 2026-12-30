@@ -2,5 +2,5 @@
 .env
 __pycache__/
 *.py[cod]
-*.pdf
+bns_chroma_db/
 .DS_Store

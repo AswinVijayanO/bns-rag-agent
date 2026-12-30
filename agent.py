@@ -4,11 +4,12 @@ import threading
 from dotenv import load_dotenv
 from rank_bm25 import BM25Okapi
 from langchain_openai import ChatOpenAI
-from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_core.tools import tool
 from langgraph.prebuilt import create_react_agent
+
+from ingest import build_vectorstore, get_embeddings
 
 load_dotenv()
 
@@ -44,8 +45,10 @@ def get_agent():
         if _agent is not None:
             return _agent
 
-        embeddings = HuggingFaceEmbeddings(model_name="BAAI/bge-small-en-v1.5")
+        embeddings = get_embeddings()
         vectorstore = Chroma(persist_directory=DB_DIR, embedding_function=embeddings)
+        if vectorstore._collection.count() == 0:
+            vectorstore = build_vectorstore(db_dir=DB_DIR, embeddings=embeddings)
 
         stored = vectorstore.get()
         bm25_docs = [

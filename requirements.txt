@@ -7,8 +7,7 @@ langchain
 langchain-core
 langchain-openai
 langchain-chroma
-langchain-huggingface
+langchain-text-splitters
 langgraph
-sentence-transformers
 rank_bm25
 pymupdf
