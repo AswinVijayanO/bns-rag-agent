@@ -29,13 +29,14 @@
     }
 
     header {
-      padding: 14px 24px;
+      padding: 12px 20px;
       border-bottom: 1px solid var(--border);
       background: var(--surface);
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
 
     header h1 {
@@ -44,9 +45,122 @@
       font-weight: 600;
     }
 
-    header span {
-      font-size: 0.8rem;
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .byok-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .byok-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .byok-btn.active { border-color: #4ade80; color: #4ade80; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 460px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .modal p.note {
+      margin: 0;
+      font-size: 0.82rem;
       color: var(--muted);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .field input, .field select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 0.9rem;
+    }
+
+    .field input:focus, .field select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     #chat {
@@ -127,7 +241,6 @@
       color: #fca5a5;
     }
 
-    /* Markdown rendering styles */
     .markdown-body > *:first-child { margin-top: 0; }
     .markdown-body > *:last-child { margin-bottom: 0; }
 
@@ -144,7 +257,6 @@
     .markdown-body p { margin: 8px 0; }
     .markdown-body ul, .markdown-body ol { margin: 8px 0; padding-left: 22px; }
     .markdown-body li { margin: 4px 0; }
-
     .markdown-body strong { color: #f8fafc; }
 
     .markdown-body blockquote {
@@ -184,11 +296,6 @@
     }
 
     .markdown-body th { background: var(--surface-2); }
-
-    .typing {
-      color: var(--muted);
-      font-style: italic;
-    }
 
     .status-list {
       display: flex;
@@ -284,16 +391,65 @@
 <body>
   <header>
     <h1>Bharatiya Nyaya Sanhita (BNS) 2023</h1>
-    <span>Local RAG · Gemma 4 E4B · Chroma + BM25</span>
+    <div class="header-actions">
+      <button type="button" class="byok-btn" id="openByokBtn">
+        <span id="byokLabel">Bring Your Own AI</span>
+      </button>
+    </div>
   </header>
+
+  <!-- Bring Your Own AI Modal -->
+  <div class="modal-backdrop" id="byokModal">
+    <div class="modal">
+      <h2>Bring Your Own AI</h2>
+      <p class="note">Your API key stays in your browser's localStorage and is only sent with your requests.</p>
+
+      <label class="toggle-row">
+        <input type="checkbox" id="byokEnabled" />
+        <span>Use my own AI provider &amp; API key</span>
+      </label>
+
+      <div class="field">
+        <label for="providerSelect">Provider</label>
+        <select id="providerSelect">
+          <option value="gemini">Google Gemini</option>
+          <option value="groq">Groq (Free Tier)</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="openai">OpenAI</option>
+          <option value="custom">Custom (OpenAI-compatible)</option>
+        </select>
+      </div>
+
+      <div class="field" id="baseUrlField">
+        <label for="byokBaseUrl">Base URL</label>
+        <input id="byokBaseUrl" type="url" placeholder="https://api.groq.com/openai/v1" />
+      </div>
+
+      <div class="field">
+        <label for="byokModel">Model</label>
+        <input id="byokModel" type="text" placeholder="llama-3.3-70b-versatile" />
+      </div>
+
+      <div class="field">
+        <label for="byokApiKey">API Key</label>
+        <input id="byokApiKey" type="password" placeholder="Paste your API key" autocomplete="off" />
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="clearByokBtn">Reset</button>
+        <button type="button" class="btn-secondary" id="closeByokBtn">Cancel</button>
+        <button type="button" class="btn-primary" id="saveByokBtn">Save</button>
+      </div>
+    </div>
+  </div>
 
   <main id="chat">
     <div class="empty-state" id="emptyState">
       <h2>Ask anything about BNS 2023</h2>
-      <p>Answers are retrieved from your local PDF and formatted in Markdown with page citations.</p>
+      <p>Answers are retrieved from BNS 2023 and formatted in Markdown with page citations.</p>
       <div class="suggestions">
         <button class="suggestion-btn" onclick="askPreset('What is the punishment for murder under Section 103?')">Section 103 (Murder)</button>
-        <button class="suggestion-btn" onclick="askPreset('What does BNS say about theft and its punishment?')">Theft & Punishment</button>
+        <button class="suggestion-btn" onclick="askPreset('What does BNS say about theft and its punishment?')">Theft &amp; Punishment</button>
         <button class="suggestion-btn" onclick="askPreset('Are there any provisions about narcotic drugs in BNS 2023?')">Narcotic Drugs</button>
       </div>
     </div>
@@ -307,11 +463,119 @@
   </footer>
 
   <script>
+    const PROVIDERS = {
+      gemini: {
+        name: "Gemini",
+        base_url: "https://generativelanguage.googleapis.com/v1beta/openai/",
+        model: "gemini-3.8-flash",
+      },
+      groq: {
+        name: "Groq",
+        base_url: "https://api.groq.com/openai/v1",
+        model: "llama-3.3-70b-versatile",
+      },
+      openrouter: {
+        name: "OpenRouter",
+        base_url: "https://openrouter.ai/api/v1",
+        model: "meta-llama/llama-3.3-70b-instruct:free",
+      },
+      openai: {
+        name: "OpenAI",
+        base_url: "https://api.openai.com/v1",
+        model: "gpt-4o-mini",
+      },
+      custom: {
+        name: "Custom",
+        base_url: "",
+        model: "",
+      },
+    };
+
+    const STORAGE_KEY = "bns_byok_config";
     const chat = document.getElementById("chat");
     const emptyState = document.getElementById("emptyState");
     const form = document.getElementById("askForm");
     const input = document.getElementById("queryInput");
     const sendBtn = document.getElementById("sendBtn");
+
+    const openByokBtn = document.getElementById("openByokBtn");
+    const byokLabel = document.getElementById("byokLabel");
+    const byokModal = document.getElementById("byokModal");
+    const byokEnabled = document.getElementById("byokEnabled");
+    const providerSelect = document.getElementById("providerSelect");
+    const byokBaseUrl = document.getElementById("byokBaseUrl");
+    const byokModel = document.getElementById("byokModel");
+    const byokApiKey = document.getElementById("byokApiKey");
+    const closeByokBtn = document.getElementById("closeByokBtn");
+    const saveByokBtn = document.getElementById("saveByokBtn");
+    const clearByokBtn = document.getElementById("clearByokBtn");
+
+    function loadByok() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || { enabled: false, provider: "gemini" };
+      } catch {
+        return { enabled: false, provider: "gemini" };
+      }
+    }
+
+    function refreshByokButton() {
+      const cfg = loadByok();
+      if (cfg.enabled && cfg.api_key) {
+        const label = PROVIDERS[cfg.provider]?.name || "Custom";
+        byokLabel.textContent = `BYOK: ${label}`;
+        openByokBtn.classList.add("active");
+      } else {
+        byokLabel.textContent = "Bring Your Own AI";
+        openByokBtn.classList.remove("active");
+      }
+    }
+
+    function syncModalFromStorage() {
+      const cfg = loadByok();
+      byokEnabled.checked = Boolean(cfg.enabled);
+      providerSelect.value = cfg.provider || "gemini";
+      const preset = PROVIDERS[providerSelect.value] || PROVIDERS.custom;
+      byokBaseUrl.value = cfg.base_url ?? preset.base_url;
+      byokModel.value = cfg.model ?? preset.model;
+      byokApiKey.value = cfg.api_key || "";
+    }
+
+    providerSelect.addEventListener("change", () => {
+      const preset = PROVIDERS[providerSelect.value] || PROVIDERS.custom;
+      byokBaseUrl.value = preset.base_url;
+      byokModel.value = preset.model;
+    });
+
+    openByokBtn.addEventListener("click", () => {
+      syncModalFromStorage();
+      byokModal.classList.add("open");
+    });
+
+    closeByokBtn.addEventListener("click", () => byokModal.classList.remove("open"));
+    byokModal.addEventListener("click", (e) => {
+      if (e.target === byokModal) byokModal.classList.remove("open");
+    });
+
+    clearByokBtn.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      syncModalFromStorage();
+      refreshByokButton();
+    });
+
+    saveByokBtn.addEventListener("click", () => {
+      const cfg = {
+        enabled: byokEnabled.checked,
+        provider: providerSelect.value,
+        base_url: byokBaseUrl.value.trim(),
+        model: byokModel.value.trim(),
+        api_key: byokApiKey.value.trim(),
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+      refreshByokButton();
+      byokModal.classList.remove("open");
+    });
+
+    refreshByokButton();
 
     function appendMessage(role, content, isHtml = false, isError = false) {
       if (emptyState) emptyState.remove();
@@ -358,39 +622,68 @@
         input.focus();
       }
 
-      const url = `/api/ask-stream?query=${encodeURIComponent(query)}`;
-      const es = new EventSource(url);
+      const cfg = loadByok();
+      const bodyPayload = { query };
+      if (cfg.enabled && cfg.api_key) {
+        bodyPayload.llm_config = {
+          base_url: cfg.base_url,
+          model: cfg.model,
+          api_key: cfg.api_key,
+        };
+      }
 
-      es.addEventListener("status", (e) => {
-        const data = JSON.parse(e.data);
-        addStatusStep(data.message);
-      });
+      try {
+        const res = await fetch("/api/ask-stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(bodyPayload),
+        });
 
-      es.addEventListener("done", (e) => {
-        const data = JSON.parse(e.data);
-        es.close();
-        bubble.classList.add("markdown-body");
-        bubble.innerHTML = data.answer_html;
-        chat.scrollTop = chat.scrollHeight;
-        finishUI();
-      });
-
-      es.addEventListener("error_msg", (e) => {
-        const data = JSON.parse(e.data);
-        es.close();
-        bubble.classList.add("error");
-        bubble.textContent = `Error: ${data.error || "Request failed"}`;
-        finishUI();
-      });
-
-      es.onerror = () => {
-        es.close();
-        if (!bubble.classList.contains("markdown-body") && !bubble.classList.contains("error")) {
-          bubble.classList.add("error");
-          bubble.textContent = "Connection lost while waiting for response.";
+        if (!res.ok || !res.body) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || `HTTP ${res.status}`);
         }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const parts = buffer.split("\n\n");
+          buffer = parts.pop() || "";
+
+          for (const part of parts) {
+            let eventName = "message";
+            let dataLine = "";
+            for (const line of part.split("\n")) {
+              if (line.startsWith("event:")) eventName = line.slice(6).trim();
+              if (line.startsWith("data:")) dataLine += line.slice(5).trim();
+            }
+            if (!dataLine) continue;
+            const data = JSON.parse(dataLine);
+
+            if (eventName === "status") {
+              addStatusStep(data.message);
+            } else if (eventName === "done") {
+              bubble.classList.add("markdown-body");
+              bubble.innerHTML = data.answer_html;
+              chat.scrollTop = chat.scrollHeight;
+            } else if (eventName === "error_msg") {
+              bubble.classList.add("error");
+              bubble.textContent = `Error: ${data.error || "Request failed"}`;
+            }
+          }
+        }
+      } catch (err) {
+        bubble.classList.add("error");
+        bubble.textContent = `Error: ${err.message}`;
+      } finally {
         finishUI();
-      };
+      }
     }
 
     function askPreset(text) {

@@ -31,19 +31,20 @@ SYSTEM_PROMPT = (
     "- End with a **Sources** bullet listing the cited PDF page numbers"
 )
 
-_agent = None
+_search_tool = None
+_default_agent = None
 _init_lock = threading.Lock()
 
 
-def get_agent():
-    """Lazily load embeddings, Chroma, BM25, and the LangGraph agent once."""
-    global _agent
-    if _agent is not None:
-        return _agent
+def get_search_tool():
+    """Lazily load embeddings, Chroma, and BM25 once and return the search tool."""
+    global _search_tool
+    if _search_tool is not None:
+        return _search_tool
 
     with _init_lock:
-        if _agent is not None:
-            return _agent
+        if _search_tool is not None:
+            return _search_tool
 
         embeddings = get_embeddings()
         vectorstore = Chroma(persist_directory=DB_DIR, embedding_function=embeddings)
@@ -84,29 +85,52 @@ def get_agent():
                 for d in docs
             )
 
+        _search_tool = search_bns
+        return _search_tool
+
+
+def get_agent(llm_config: dict | None = None):
+    """Return the default cached agent or build one for a BYOK config."""
+    global _default_agent
+    search_tool = get_search_tool()
+
+    if llm_config and any(llm_config.get(k) for k in ("base_url", "model", "api_key")):
+        llm = ChatOpenAI(
+            base_url=llm_config.get("base_url") or LLM_BASE_URL,
+            api_key=llm_config.get("api_key") or LLM_API_KEY,
+            model=llm_config.get("model") or LLM_MODEL,
+            temperature=0,
+        )
+        return create_react_agent(llm, tools=[search_tool], prompt=SYSTEM_PROMPT)
+
+    if _default_agent is not None:
+        return _default_agent
+
+    with _init_lock:
+        if _default_agent is not None:
+            return _default_agent
         llm = ChatOpenAI(
             base_url=LLM_BASE_URL,
             api_key=LLM_API_KEY,
             model=LLM_MODEL,
             temperature=0,
         )
+        _default_agent = create_react_agent(llm, tools=[search_tool], prompt=SYSTEM_PROMPT)
+        return _default_agent
 
-        _agent = create_react_agent(llm, tools=[search_bns], prompt=SYSTEM_PROMPT)
-        return _agent
 
-
-def ask_bns(query: str) -> str:
+def ask_bns(query: str, llm_config: dict | None = None) -> str:
     """Run the BNS RAG agent for a user query and return a Markdown response."""
-    result = get_agent().invoke({"messages": [("user", query)]})
+    result = get_agent(llm_config).invoke({"messages": [("user", query)]})
     return str(result["messages"][-1].content)
 
 
-def stream_bns(query: str):
+def stream_bns(query: str, llm_config: dict | None = None):
     """Yield live status updates and the final Markdown answer for a query."""
-    if _agent is None:
+    if _search_tool is None:
         yield {"type": "status", "message": "Loading BNS 2023 index..."}
 
-    react_agent = get_agent()
+    react_agent = get_agent(llm_config)
     yield {"type": "status", "message": "Analyzing your question..."}
 
     for update in react_agent.stream(
