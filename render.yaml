@@ -3,7 +3,7 @@ services:
     name: bns-rag-agent
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r requirements.txt && python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5')"
     startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --worker-class gthread --threads 4 --timeout 120
     healthCheckPath: /health
     envVars:
@@ -16,7 +16,7 @@ services:
       - key: LLM_API_KEY
         sync: false
       - key: EMBEDDING_MODEL
-        value: gemini-embedding-001
+        value: BAAI/bge-small-en-v1.5
       - key: BNS_PDF_PATH
         value: ./bns_2023.pdf
       - key: BNS_DB_DIR

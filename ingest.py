@@ -1,43 +1,48 @@
 import os
 
 from dotenv import load_dotenv
-import fitz
+from fastembed import TextEmbedding
+import pymupdf
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
-from langchain_openai import OpenAIEmbeddings
+from langchain_core.embeddings import Embeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 load_dotenv()
 
 PDF_PATH = os.getenv("BNS_PDF_PATH", "./bns_2023.pdf")
 DB_DIR = os.getenv("BNS_DB_DIR", "./bns_chroma_db")
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "BAAI/bge-small-en-v1.5")
 START_PAGE = 24  # 1-based PDF page number
 
 
-def get_embeddings() -> OpenAIEmbeddings:
-    base_url = os.getenv("EMBEDDING_BASE_URL") or os.getenv(
-        "LLM_BASE_URL", "http://127.0.0.1:1235/v1"
-    )
-    api_key = os.getenv("EMBEDDING_API_KEY") or os.getenv("LLM_API_KEY", "lm-studio")
-    model = os.getenv("EMBEDDING_MODEL", "text-embedding-nomic-embed-text-v1.5")
-    return OpenAIEmbeddings(
-        base_url=base_url,
-        api_key=api_key,
-        model=model,
-        check_embedding_ctx_length=False,
-    )
+class FastEmbedWrapper(Embeddings):
+    """Lightweight ONNX-based embeddings compatible with bge-small-en-v1.5."""
+
+    def __init__(self, model_name: str = EMBEDDING_MODEL):
+        self.model = TextEmbedding(model_name=model_name)
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [v.tolist() for v in self.model.embed(texts)]
+
+    def embed_query(self, text: str) -> list[float]:
+        return next(self.model.embed([text])).tolist()
+
+
+def get_embeddings() -> Embeddings:
+    return FastEmbedWrapper(model_name=EMBEDDING_MODEL)
 
 
 def build_vectorstore(
     pdf_path: str = PDF_PATH,
     db_dir: str = DB_DIR,
-    embeddings: OpenAIEmbeddings | None = None,
+    embeddings: Embeddings | None = None,
 ) -> Chroma:
     """Load BNS PDF from page 24 onwards, chunk it, and store in Chroma."""
     if embeddings is None:
         embeddings = get_embeddings()
 
-    pdf = fitz.open(pdf_path)
+    pdf = pymupdf.open(pdf_path)
     docs = [
         Document(
             page_content=pdf[i].get_text(),

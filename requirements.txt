@@ -3,6 +3,7 @@ flask-cors
 gunicorn
 markdown
 python-dotenv
+fastembed
 langchain
 langchain-core
 langchain-openai
