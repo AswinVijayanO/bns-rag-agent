@@ -1,11 +1,16 @@
 import json
+import os
 
 from flask import Flask, Response, jsonify, render_template, request, stream_with_context
+from flask_cors import CORS
 import markdown
 
 from agent import ask_bns, stream_bns
 
 app = Flask(__name__)
+
+cors_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
+CORS(app, origins=cors_origins if cors_origins != ["*"] else "*")
 
 
 def render_md(md_text: str) -> str:
@@ -68,4 +73,5 @@ def api_ask_stream():
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5050, debug=False)
+    port = int(os.getenv("PORT", "5050"))
+    app.run(host="0.0.0.0", port=port, debug=False)

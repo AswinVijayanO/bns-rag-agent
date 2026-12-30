@@ -1,0 +1,14 @@
+flask
+flask-cors
+gunicorn
+markdown
+python-dotenv
+langchain
+langchain-core
+langchain-openai
+langchain-chroma
+langchain-huggingface
+langgraph
+sentence-transformers
+rank_bm25
+pymupdf
